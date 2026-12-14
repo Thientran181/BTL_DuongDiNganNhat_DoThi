@@ -1,6 +1,8 @@
+import heapq
+
 INF = float('inf')
 
-def dijkstra(n, adj, s):
+def dijkstra_array(n, adj, s):
     d = [INF] * n
     done = [False] * n
     trace = [-1] * n
@@ -21,6 +23,24 @@ def dijkstra(n, adj, s):
                 trace[v] = u
     return d, trace
 
+def dijkstra_heap(n, adj, s):
+    d = [INF] * n
+    trace = [-1] * n
+    d[s] = 0
+    pq = [(0, s)]
+
+    while pq:
+        du, u = heapq.heappop(pq)
+        if du > d[u]:
+            continue
+        for v, w in adj[u]:
+            if d[u] + w < d[v]:
+                d[v] = d[u] + w
+                trace[v] = u
+                heapq.heappush(pq, (d[v], v))
+
+    return d, trace
+
 
 if __name__ == "__main__":
     n = 5
@@ -29,6 +49,11 @@ if __name__ == "__main__":
     for u, v, w in edges:
         adj[u].append((v, w))
 
-    d, trace = dijkstra(n, adj, 0)
+    d, trace = dijkstra_array(n, adj, 0)
     print("d     =", d)
     print("trace =", trace)
+
+    d2, trace2 = dijkstra_heap(n, adj, 0)
+    print("d (heap)     =", d2)
+    print("trace (heap) =", trace2)
+    print("Hai ham cho cung ket qua:", d == d2)
