@@ -4,6 +4,7 @@ import time
 
 from all_pairs import all_pairs_dijkstra
 from floyd_warshall import floyd_warshall
+from floyd_warshall_np import floyd_warshall_np
 from graph_gen import density, random_graph
 
 
@@ -22,11 +23,14 @@ def run_one(n, m, repeats=3, seed=0):
 
     D_fw, _, _ = floyd_warshall(n, adj)
     D_dj = all_pairs_dijkstra(n, adj)
-    assert D_fw == D_dj, "Hai thuat toan cho ket qua khac nhau!"
+    D_np, _ = floyd_warshall_np(n, adj)
+    assert D_fw == D_dj, "Floyd-Warshall (Python) khac n lan Dijkstra!"
+    assert D_np.tolist() == D_dj, "Floyd-Warshall (NumPy) khac n lan Dijkstra!"
 
     t_fw = measure(lambda: floyd_warshall(n, adj), repeats)
+    t_np = measure(lambda: floyd_warshall_np(n, adj), repeats)
     t_dj = measure(lambda: all_pairs_dijkstra(n, adj), repeats)
-    return density(n, m), t_fw, t_dj
+    return density(n, m), t_fw, t_np, t_dj
 
 
 def sweep(n, m_list, repeats, out_name):
@@ -36,15 +40,19 @@ def sweep(n, m_list, repeats, out_name):
 
     with open(out_path, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f)
-        writer.writerow(["n", "m", "rho", "floyd_warshall_ms", "n_dijkstra_ms", "nhanh_hon"])
+        writer.writerow(["n", "m", "rho", "fw_python_ms", "fw_numpy_ms",
+                         "n_dijkstra_ms", "nhanh_hon (NumPy vs Dijkstra)"])
         for m in m_list:
-            rho, t_fw, t_dj = run_one(n, m, repeats=repeats)
-            faster = "Floyd-Warshall" if t_fw < t_dj else "n lan Dijkstra"
-            writer.writerow([n, m, round(rho, 4), round(t_fw, 1), round(t_dj, 1), faster])
-            print(f"n={n} m={m} rho={rho:.3f} | FW={t_fw:.1f} ms | Dijkstra={t_dj:.1f} ms | {faster}")
+            rho, t_fw, t_np, t_dj = run_one(n, m, repeats=repeats)
+            faster = "Floyd-Warshall (NumPy)" if t_np < t_dj else "n lan Dijkstra"
+            writer.writerow([n, m, round(rho, 4), round(t_fw, 1), round(t_np, 1),
+                             round(t_dj, 1), faster])
+            print(f"n={n} m={m} rho={rho:.3f} | FW-Py={t_fw:.1f} ms | "
+                  f"FW-NumPy={t_np:.1f} ms | Dijkstra={t_dj:.1f} ms | {faster}")
     print("Da luu:", os.path.abspath(out_path))
+
 
 if __name__ == "__main__":
     n = 100
-    m_list = [200, 500, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000, 9900]
-    sweep(n, m_list, repeats=3, out_name="sweep_n100.csv")
+    m_list = [100, 200, 300, 400, 500, 750, 1000, 1500, 2000, 3000, 5000, 9900]
+    sweep(n, m_list, repeats=3, out_name="sweep_n100_numpy.csv")
